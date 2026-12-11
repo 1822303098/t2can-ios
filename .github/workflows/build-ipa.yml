@@ -1,0 +1,39 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode
+        run: xcodebuild -version
+
+      - name: Build (no signing)
+        run: |
+          xcodebuild -project T2CANController.xcodeproj \
+                     -scheme T2CANController \
+                     -configuration Release \
+                     -sdk iphoneos \
+                     -derivedDataPath build/dd \
+                     CODE_SIGNING_ALLOWED=NO \
+                     CODE_SIGNING_REQUIRED=NO \
+                     CODE_SIGN_IDENTITY="" \
+                     build
+
+      - name: Package IPA
+        run: |
+          mkdir -p build/Payload
+          cp -R build/dd/Build/Products/Release-iphoneos/T2CANController.app build/Payload/
+          cd build && zip -qr T2CANController-unsigned.ipa Payload
+          ls -lh T2CANController-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: T2CANController-unsigned
+          path: build/T2CANController-unsigned.ipa
